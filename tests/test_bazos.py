@@ -89,6 +89,8 @@ def test_cli_parser_accepts_each_command():
         == ["cena=1"]
     assert p.parse_args(["fotky", "f"]).max_edge == 1200
     assert p.parse_args(["prodano", "f", "--cena", "250"]).cena == 250
+    assert p.parse_args(["prodano", "f", "--cena", "250",
+                         "--od", "2026-07-03"]).od == "2026-07-03"
     assert p.parse_args(["zkontrolovat", "f"]).cmd == "zkontrolovat"
 
 

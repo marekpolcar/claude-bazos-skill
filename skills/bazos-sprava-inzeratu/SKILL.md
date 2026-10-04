@@ -87,6 +87,29 @@ insert-only and **never** applies to `smazat` (deletes are always attended).
   `bazos.py prodano <folder> --cena <X>`. It appends the sold record incl.
   days-to-sell, which future price research reads. No folder found → note the
   outcome in the conversation and move on (never guess a folder).
+  - **Id not in any folder** is normal after a repost nobody recorded (bazoš
+    expires ads after 2 months; a manual re-insert gets a new id). Then match
+    the live **title** against the folders' `Nadpis (Bazoš)` line - exact match
+    only - and correct that folder's `Publikováno:` line to the live URL and
+    the listing date shown on the live ad page (`[D.M. YYYY]`) before
+    recording the sale.
+  - **Reposted ad**: `Publikováno:` holds only the latest listing, so
+    days-to-sell would count from the repost. Pass the first listing date:
+    `prodano <folder> --cena <X> --od <YYYY-MM-DD>` (take it from the
+    project's history notes or git log of the folder; unknown → omit `--od`
+    and say so).
+  - **Sold as a bundle** (one price for several ads): `prodano` takes one
+    folder and one price. Split the bundle price across the folders in
+    proportion to their `Cena:` (round to whole Kč; if the rounded shares miss
+    the bundle price, put the difference on the largest share), run `prodano`
+    per folder, and add a note at the top of each `inzerat.md`, under the
+    `# Inzerát:` heading, saying the figure is a share of an N-item bundle
+    sold for the bundle price - price research must not read it as a
+    single-item sale.
+  - **Anything the archive note should quote from the live ad** (listing
+    date, `Vidělo:` view count) must be read from the ad page **before**
+    `--confirm` - `moje` does not return it and it is gone after the delete.
+    It goes into that same note in `inzerat.md`; `prodano` has no flag for it.
 - **Edit**: `bazos.py upravit <id> --sekce <s> --set cena=111` previews the
   staged change; `--save` on explicit go.
 

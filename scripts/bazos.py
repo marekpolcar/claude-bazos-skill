@@ -578,6 +578,8 @@ def _build_parser():
     o.add_argument("folder")
     o.add_argument("--cena", required=True, type=int)
     o.add_argument("--datum", help="YYYY-MM-DD (default: today)")
+    o.add_argument("--od", help="YYYY-MM-DD first listing date; use for a "
+                                "reposted ad (default: the Publikováno line)")
 
     z = sub.add_parser("zkontrolovat", help="offline folder check (no session, "
                                             "no browser)")
@@ -648,7 +650,8 @@ def main(argv=None):  # pragma: no cover - thin CLI, orchestrated by SKILL.md
 
     if args.cmd == "prodano":
         try:
-            _emit(parse_inzerat.save_prodano(args.folder, args.cena, args.datum))
+            _emit(parse_inzerat.save_prodano(args.folder, args.cena, args.datum,
+                                             od=args.od))
             return 0
         except ValueError as e:
             _emit({"ok": False, "error": str(e)})

@@ -55,7 +55,8 @@ Osobní předání po předchozí domluvě, zaslání možné, poštovné hradí
   prvním publikování.
 - **Publikováno** - URL + datum; zapisuje sprava po úspěšném vložení.
 - **Prodáno** - `<cena> Kč (<datum>[, za N dní])`; zapisuje `bazos.py prodano`
-  po smazání prodaného inzerátu. Historické Prodáno řádky sousedních složek
+  po smazání prodaného inzerátu (u repostnutého inzerátu s `--od <první
+  vyvěšení>`, jinak se dny počítají až od posledního repostu). Historické Prodáno řádky sousedních složek
   jsou zdroj pro cenový průzkum.
 
 Kontaktní pole (`jmeno`, `telefon`, `email`) do složky **nikdy** nepatří -

@@ -148,6 +148,24 @@ def test_save_prodano_czech_singular_day(tmp_path):
     assert "za 1 den)" in raw
 
 
+def test_save_prodano_od_counts_from_first_listing(tmp_path):
+    dst = _kniha_copy(tmp_path)
+    parse_inzerat.save_published(str(dst), "https://x.bazos.cz/inzerat/2/x.php",
+                                 date="2026-09-22")  # the latest repost
+    rec = parse_inzerat.save_prodano(str(dst), 131, "2026-10-04", od="2026-07-03")
+    assert rec["days_to_sell"] == 93
+    raw = (dst / "inzerat.md").read_text(encoding="utf-8")
+    assert "- **Prodáno:** 131 Kč (2026-10-04, za 93 dní)" in raw
+
+
+def test_save_prodano_refuses_od_after_published(tmp_path):
+    dst = _kniha_copy(tmp_path)
+    parse_inzerat.save_published(str(dst), "https://x.bazos.cz/inzerat/2/x.php",
+                                 date="2026-09-22")
+    with pytest.raises(ValueError):
+        parse_inzerat.save_prodano(str(dst), 131, "2026-10-04", od="2026-09-30")
+
+
 def test_save_prodano_without_published_line(tmp_path):
     dst = _kniha_copy(tmp_path)
     rec = parse_inzerat.save_prodano(str(dst), 90, "2026-07-10")

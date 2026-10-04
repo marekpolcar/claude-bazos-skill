@@ -228,11 +228,14 @@ def published_date(folder):
     return datetime.date.fromisoformat(m.group(1)) if m else None
 
 
-def save_prodano(folder, cena, datum=None):
+def save_prodano(folder, cena, datum=None, od=None):
     """Record a sold outcome: '- **Prodáno:** <cena> Kč (<datum>[, za N dní])'.
 
-    days-to-sell is computed from the Publikováno line when present. Refuses a
-    second record — an ad sells once; a re-run is a mistake, not an update.
+    days-to-sell is computed from the Publikováno line when present. That line
+    only holds the LATEST listing — a delete+repost overwrites it — so for a
+    reposted ad pass ``od`` (the first listing date) or the time on market is
+    undercounted. Refuses a second record — an ad sells once; a re-run is a
+    mistake, not an update.
     """
     if int(cena) <= 0:
         raise ValueError(f"cena musí být kladné číslo, ne {cena}")
@@ -242,7 +245,12 @@ def save_prodano(folder, cena, datum=None):
     if isinstance(datum, str):
         datum = datetime.date.fromisoformat(datum)
     datum = datum or datetime.date.today()
+    if isinstance(od, str):
+        od = datetime.date.fromisoformat(od)
     pub = published_date(folder)
+    if od and pub and od > pub:
+        raise ValueError(f"--od {od} je po datu publikace {pub}")
+    pub = od or pub
     if pub and datum < pub:
         raise ValueError(f"datum prodeje {datum} předchází datu publikace {pub}")
     days = (datum - pub).days if pub else None
