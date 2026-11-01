@@ -52,13 +52,28 @@ Every command prints JSON. Reference (under `$PLUGIN_ROOT`):
 2. **Resolve category** (seed with the folder's `kategorie_hint`):
    `bazos.py sections` → pick the sekce; `bazos.py categories --sekce <s>` →
    pick the option `value` by label. Ambiguous (e.g. children's book → `knihy`
-   vs `deti`)? **Ask** (AskUserQuestion), remember the choice.
+   vs `deti`)? **Ask** in prose, as the last thing in the message (not the
+   `AskUserQuestion` picker), one bold-lettered option per candidate, a
+   five-cell bar on each and exactly one `(recommended)`, then remember the
+   choice:
+
+   ```
+   Kategorie?
+   **a)** ▰▰▰▰▱ <label> (`<value>`) (recommended)
+   **b)** ▰▰▰▱▱ <label> (`<value>`)
+   těsné a/b: <the one fact that decides, e.g. dětská kniha, nebo pro dospělé>
+
+   (`r` = recommended)
+   ```
+
+   Drop the `těsné` line when the runner-up is two or more cells behind.
 3. **Canary** (cheap, before publishing): `bazos.py canary --sekce <s>`. If
    `conforms:false`, surface the violations and stop - the form drifted.
 4. **Preview**: `bazos.py vlozit <folder> --sekce <s> --category <value>
-   [--cenavyber <cv>]`. If it returns `problems`, that's the validation gate -
-   `AskUserQuestion` for exactly what's missing, then retry. On success open the
-   `screenshot`, show `fields` + resolved category + any "odvozeno" flags.
+   [--cenavyber <cv>] [--typ Prodej|Pronájem]` (`--typ` only for Reality, when
+   the folder has no `Typ:` line). If it returns `problems`, that's the
+   validation gate - ask in prose (not the `AskUserQuestion` picker) for
+   exactly what's missing, then retry. On success open the `screenshot`, show `fields` + resolved category + any "odvozeno" flags.
 5. **Publish on explicit go**: rerun with `--submit`. Before publishing, the CLI
    **self-guards** (returns `refused` without posting) if the ad has unconfirmed
    derived fields, already has a `published_url`, or a same-title ad is already
@@ -79,9 +94,23 @@ insert-only and **never** applies to `smazat` (deletes are always attended).
 - **Delete**: `bazos.py moje` → find the ad (title→id). `bazos.py smazat <id>
   --sekce <s>` previews (screenshot the confirm page); confirm the **title** with
   the user, then `--confirm` (pass `--heslo` if the page asks). Deletes are
-  **always attended** - never batched, `--yes` never applies.
-- **Sold outcome (after every confirmed delete)**: ask "prodáno? za kolik?"
-  (AskUserQuestion: prodáno za X Kč / neprodáno, jen stáhnout). If sold, find
+  **always attended** - never batched, and `--confirm` only after the user
+  has confirmed that title.
+- **Sold outcome (after every confirmed delete)**: unless the conversation
+  already says whether and for how much it sold, ask in prose (not the
+  `AskUserQuestion` picker), as the last thing in the message:
+
+  ```
+  Prodáno?
+  **a)** ▰▰▰▰▱ prodáno za inzerovanou cenu <Cena> Kč (recommended)
+  **b)** ▰▰▰▱▱ neprodáno, jen stáhnout
+  **c)** ▰▰▱▱▱ prodáno za jinou cenu - napíšu ji
+  těsné a/b: stahuje se inzerát kvůli prodeji, nebo jen tak?
+
+  (`r` = recommended)
+  ```
+
+  If sold, find
   the ad's `prodej/<x>/` folder - the one whose `Publikováno:` line contains
   the deleted ad's id - and record it:
   `bazos.py prodano <folder> --cena <X>`. It appends the sold record incl.
