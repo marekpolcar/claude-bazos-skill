@@ -52,21 +52,10 @@ Every command prints JSON. Reference (under `$PLUGIN_ROOT`):
 2. **Resolve category** (seed with the folder's `kategorie_hint`):
    `bazos.py sections` → pick the sekce; `bazos.py categories --sekce <s>` →
    pick the option `value` by label. Ambiguous (e.g. children's book → `knihy`
-   vs `deti`)? **Ask** in prose, as the last thing in the message (not the
-   `AskUserQuestion` picker), one bold-lettered option per candidate, a
-   five-cell bar on each and exactly one `(recommended)`, then remember the
-   choice:
-
-   ```
-   Kategorie?
-   **a)** ▰▰▰▰▱ <label> (`<value>`) (recommended)
-   **b)** ▰▰▰▱▱ <label> (`<value>`)
-   těsné a/b: <the one fact that decides, e.g. dětská kniha, nebo pro dospělé>
-
-   (`r` = recommended)
-   ```
-
-   Drop the `těsné` line when the runner-up is two or more cells behind.
+   vs `deti`)? **Ask** the way the user's own instructions say questions are
+   asked (in prose, not the `AskUserQuestion` picker, and never open-ended):
+   offer the candidate categories as options, label plus `value`, most likely
+   first, then remember the choice.
 3. **Canary** (cheap, before publishing): `bazos.py canary --sekce <s>`. If
    `conforms:false`, surface the violations and stop - the form drifted.
 4. **Preview**: `bazos.py vlozit <folder> --sekce <s> --category <value>
@@ -97,18 +86,11 @@ insert-only and **never** applies to `smazat` (deletes are always attended).
   **always attended** - never batched, and `--confirm` only after the user
   has confirmed that title.
 - **Sold outcome (after every confirmed delete)**: unless the conversation
-  already says whether and for how much it sold, ask in prose (not the
-  `AskUserQuestion` picker), as the last thing in the message:
-
-  ```
-  Prodáno?
-  **a)** ▰▰▰▰▱ prodáno za inzerovanou cenu <Cena> Kč (recommended)
-  **b)** ▰▰▰▱▱ neprodáno, jen stáhnout
-  **c)** ▰▰▱▱▱ prodáno za jinou cenu - napíšu ji
-  těsné a/b: stahuje se inzerát kvůli prodeji, nebo jen tak?
-
-  (`r` = recommended)
-  ```
+  already says whether and for how much it sold, ask the way the user's own
+  instructions say questions are asked (in prose, not the `AskUserQuestion`
+  picker, and never open-ended), with three options: sold at the listed price
+  <Cena> Kč, not sold (just withdrawn), sold at another price (the user types
+  it).
 
   If sold, find
   the ad's `prodej/<x>/` folder - the one whose `Publikováno:` line contains
