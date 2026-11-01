@@ -87,8 +87,8 @@ Every command prints JSON. The output contract is
    rename to a short item title. The rename shows in the preview table
    **before** it happens.
 6. **Bundle block** (only when the batch has 2+ items): lot price = 80 % of
-   the summed asking prices, rounded down to the nearest 50 Kč -
-   `lot = int(sum_cen * 0.8) // 50 * 50`. Append a short cross-sell paragraph
+   the summed asking prices, rounded down to the nearest 50 Kč. Take it from
+   `bazos.py balik <folder> <folder>...` (`lot` in its output), never by hand. Append a short cross-sell paragraph
    to each item's popis ("Prodávám i další <kusy> - při koupi všeho dohromady
    <lot> Kč, viz moje další inzeráty.") and flag the lot price as odvozeno in
    the preview.

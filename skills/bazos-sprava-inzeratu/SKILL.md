@@ -110,10 +110,10 @@ insert-only and **never** applies to `smazat` (deletes are always attended).
     project's history notes or git log of the folder; unknown → omit `--od`
     and say so).
   - **Sold as a bundle** (one price for several ads): `prodano` takes one
-    folder and one price. Split the bundle price across the folders in
-    proportion to their `Cena:` (round to whole Kč; if the rounded shares miss
-    the bundle price, put the difference on the largest share), run `prodano`
-    per folder, and add a note at the top of each `inzerat.md`, under the
+    folder and one price. `bazos.py balik <folder> <folder>... --cena <bundle
+    price>` splits it in proportion to each folder's `Cena:` (whole Kč, the
+    remainder on the largest share; the shares always sum to the bundle price).
+    Run `prodano <folder> --cena <share>` per folder with its `split` share, and add a note at the top of each `inzerat.md`, under the
     `# Inzerát:` heading, saying the figure is a share of an N-item bundle
     sold for the bundle price - price research must not read it as a
     single-item sale.

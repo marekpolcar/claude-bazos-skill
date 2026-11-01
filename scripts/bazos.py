@@ -581,6 +581,11 @@ def _build_parser():
     o.add_argument("--od", help="YYYY-MM-DD first listing date; use for a "
                                 "reposted ad (default: the Publikováno line)")
 
+    b = sub.add_parser("balik", help="bundle math: lot price of 2+ folders, "
+                                     "and with --cena the split of a sold bundle")
+    b.add_argument("folders", nargs="+")
+    b.add_argument("--cena", type=int, help="the price the bundle sold for")
+
     z = sub.add_parser("zkontrolovat", help="offline folder check (no session, "
                                             "no browser)")
     z.add_argument("folder")
@@ -652,6 +657,15 @@ def main(argv=None):  # pragma: no cover - thin CLI, orchestrated by SKILL.md
         try:
             _emit(parse_inzerat.save_prodano(args.folder, args.cena, args.datum,
                                              od=args.od))
+            return 0
+        except ValueError as e:
+            _emit({"ok": False, "error": str(e)})
+            return 1
+
+    if args.cmd == "balik":
+        import balik
+        try:
+            _emit(balik.report(args.folders, args.cena))
             return 0
         except ValueError as e:
             _emit({"ok": False, "error": str(e)})

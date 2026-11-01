@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `bazos.py balik <folder> <folder>... [--cena N]`: bundle arithmetic in code
+  instead of the skill text. Prints each folder's `Cena:`, the sum and the lot
+  price (80 %, rounded down to 50 Kč); with `--cena` the sold bundle's split in
+  proportion to the prices, remainder on the largest share. Both skills call it.
 - `bazos.py prodano --od <YYYY-MM-DD>`: count days-to-sell from the first
   listing date. `Publikováno:` only holds the latest listing, so a reposted ad
   was undercounted.
