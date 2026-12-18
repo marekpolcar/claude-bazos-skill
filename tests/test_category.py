@@ -105,3 +105,55 @@ def test_fetch_category_options_raises_gate():
     sess = StubSession({"knihy.bazos.cz/pridat-inzerat.php": _read("sms_gate.html")})
     with pytest.raises(category.GateError):
         category.fetch_category_options(sess, "knihy")
+
+
+# --- shared www form (since 12/2026): empty select + kategoriejs map ---
+
+SHARED_FORM = (
+    '<select name="section" id="section"><option value="0" selected>Vyber rubriku</option>'
+    '<option value="AU">Auto</option><option value="PC">PC</option></select>'
+    '<select name="category" id="category" disabled>'
+    '<option value="0" selected>Vyber kategorii</option></select>'
+    '<script>var kategoriejs = {"AU":[[0,"Osobní auta"],[80,"Audi"]],'
+    '"PC":[[4,"Grafické karty"],[10,"Notebooky"]]};\nfunction x(){}</script>'
+)
+
+
+def test_parse_category_options_shared_form_reads_kategoriejs():
+    opts = category.parse_category_options(SHARED_FORM, "PC")
+    assert {"value": "10", "label": "Notebooky"} in opts
+    assert len(opts) == 2
+
+
+def test_parse_category_options_shared_form_skips_optgroup_headers():
+    opts = category.parse_category_options(SHARED_FORM, "AU")
+    assert opts == [{"value": "80", "label": "Audi"}]
+
+
+def test_parse_category_options_shared_form_without_code_is_empty():
+    assert category.parse_category_options(SHARED_FORM) == []
+
+
+def test_parse_category_options_shared_form_unknown_code_raises():
+    with pytest.raises(ValueError, match="ZZ"):
+        category.parse_category_options(SHARED_FORM, "ZZ")
+
+
+def test_section_code_from_url():
+    assert category.section_code_from_url(
+        "https://www.bazos.cz/pridat-inzerat.php#pc") == "PC"
+    assert category.section_code_from_url(
+        "https://knihy.bazos.cz/pridat-inzerat.php") is None
+    assert category.section_code_from_url(None) is None
+
+
+def test_fetch_category_options_shared_form_uses_redirect_hash():
+    class R(StubResp):
+        url = "https://www.bazos.cz/pridat-inzerat.php#PC"
+
+    class S:
+        def get(self, url, **kw):
+            return R(SHARED_FORM)
+
+    opts = category.fetch_category_options(S(), "pc")
+    assert any(o["label"] == "Notebooky" for o in opts)

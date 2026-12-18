@@ -35,10 +35,11 @@ def _live_category_value(harness):
     page = harness.context.new_page()
     page.goto(INSERT_URL, wait_until="load")
     html = page.content()
+    code = category.section_code_from_url(page.url)
     page.close()
     if category.is_gate(html):
         pytest.skip("insert form is the SMS gate — session not verified")
-    opts = category.parse_category_options(html)
+    opts = category.parse_category_options(html, code)
     assert opts, "no live category options"
     return opts[0]["value"]
 

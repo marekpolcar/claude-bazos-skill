@@ -238,11 +238,22 @@ def _delete_confirmed(page, ad_id):
 
 def _fill_insert_form(page, values, category_value, cenavyber_value=None,
                       typ_label=None):
+    # Shared www form (since 12/2026): <sub>.bazos.cz/pridat-inzerat.php lands on
+    # www.bazos.cz/pridat-inzerat.php#PC. The page's own pageshow handler picks
+    # the section from the hash; select it explicitly anyway, so the category
+    # options and the Reality type select are in place before anything else.
+    if page.query_selector('select[name="section"]'):
+        code = category_mod.section_code_from_url(page.url)
+        if not code:
+            raise ValueError(f"shared insert form without #CODE in {page.url!r}: "
+                             "cannot tell which section to select")
+        page.select_option('select[name="section"]', code)
     # Some sections (Reality) carry a required <select name="type"> Prodej /
     # Pronájem. The conformance canary does not see it and the preview does not
     # fail on it — left unset, the ad would be refused or filed as the wrong
-    # type — so refuse here, before anything is filled.
-    if page.query_selector('select[name="type"]'):
+    # type — so refuse here, before anything is filled. On the shared www form
+    # the select is always present but disabled outside Reality.
+    if page.query_selector('select[name="type"]:not([disabled])'):
         if not typ_label:
             raise ValueError("rubrika vyžaduje Typ (Prodej/Pronájem): doplň "
                              "'- **Typ:** Pronájem' do inzerat.md nebo --typ")

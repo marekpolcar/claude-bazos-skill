@@ -125,14 +125,21 @@ def test_submit_blockers_clean_ad_passes():
 
 
 class _StubPage:
-    """Records fill/select calls; ``has_type`` toggles the Reality <select name=type>."""
+    """Records fill/select calls; ``has_type`` toggles an enabled Reality
+    <select name=type>, ``section_url`` makes it the shared www form."""
 
-    def __init__(self, has_type):
+    def __init__(self, has_type, section_url=None):
         self.has_type = has_type
+        self.url = section_url or "https://knihy.bazos.cz/pridat-inzerat.php"
+        self.shared = section_url is not None
         self.calls = []
 
     def query_selector(self, sel):
-        return object() if (self.has_type and sel == 'select[name="type"]') else None
+        if sel == 'select[name="section"]':
+            return object() if self.shared else None
+        if sel == 'select[name="type"]:not([disabled])':
+            return object() if self.has_type else None
+        return None
 
     def fill(self, sel, val):
         self.calls.append(("fill", sel, val))
@@ -159,3 +166,20 @@ def test_fill_insert_form_ignores_typ_when_form_lacks_it():
     page = _StubPage(has_type=False)
     bazos._fill_insert_form(page, {"nadpis": "x"}, "12")
     assert not any(c[1] == 'select[name="type"]' for c in page.calls)
+
+
+def test_fill_insert_form_selects_section_from_hash_first():
+    page = _StubPage(has_type=False,
+                     section_url="https://www.bazos.cz/pridat-inzerat.php#PC")
+    bazos._fill_insert_form(page, {"nadpis": "x"}, "10")
+    assert page.calls[0] == ("select", 'select[name="section"]', "PC", None)
+    assert ("select", 'select[name="category"]', "10", None) in page.calls
+    assert not any(c[1].startswith('select[name="type"]') for c in page.calls)
+
+
+def test_fill_insert_form_shared_form_without_hash_refuses():
+    page = _StubPage(has_type=False,
+                     section_url="https://www.bazos.cz/pridat-inzerat.php")
+    with pytest.raises(ValueError, match="CODE"):
+        bazos._fill_insert_form(page, {"nadpis": "x"}, "10")
+    assert page.calls == []

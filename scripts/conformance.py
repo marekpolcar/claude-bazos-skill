@@ -48,8 +48,10 @@ def check_html(pages):
 
     ``pages`` maps a role → HTML string. Recognized roles:
     ``insert_form`` (required for the field/honeypot/select checks) and optional
-    ``delete_page`` (checks the /smazat/<id>.php URL shape). Returns a list of
-    human-readable violations; empty == conforms.
+    ``delete_page`` (checks the /smazat/<id>.php URL shape). ``section_code``
+    (``"PC"``, from the redirect's ``#PC``) is needed for the shared www form,
+    whose category options come from ``kategoriejs`` per section. Returns a list
+    of human-readable violations; empty == conforms.
     """
     violations = []
     form = pages.get("insert_form")
@@ -61,9 +63,13 @@ def check_html(pages):
 
     # <select name="category"> must exist with options
     try:
-        opts = category.parse_category_options(form)
+        opts = category.parse_category_options(form, pages.get("section_code"))
         if not opts:
-            violations.append("category <select> present but has no options")
+            if category.parse_kategoriejs(form) is not None:
+                violations.append("shared www form: kategoriejs present but no "
+                                  "section code (redirect #CODE missing)")
+            else:
+                violations.append("category <select> present but has no options")
     except category.GateError:
         violations.append("insert form is the SMS gate — session not verified")
     except ValueError:
@@ -117,4 +123,6 @@ def check(base_url, session):
     needs a real ad id.
     """
     r = session.get(f"{base_url}/pridat-inzerat.php", timeout=25, allow_redirects=True)
-    return check_html({"insert_form": category._text(r)})
+    return check_html({"insert_form": category._text(r),
+                       "section_code": category.section_code_from_url(
+                           getattr(r, "url", None))})

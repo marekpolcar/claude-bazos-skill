@@ -8,7 +8,11 @@ not proving it.
 ## Insert form
 
 - Page: `https://<sekce>.bazos.cz/pridat-inzerat.php` (auth-gated - anon returns
-  the SMS gate `formovereni`).
+  the SMS gate `formovereni`). Since 12/2026 it redirects to the shared
+  `https://www.bazos.cz/pridat-inzerat.php#<CODE>`: extra `<select name="section">`
+  (two-letter code from the hash), category options from the `kategoriejs`
+  script, `select[name="type"]` always present but disabled outside Reality.
+  See `category-resolver.md`.
 - Form: `name="formpridani"`, `method=post`, `action=/insert.php`,
   `enctype=multipart/form-data`. **No CSRF token, no CAPTCHA.**
 

@@ -15,6 +15,16 @@ chooses.
    subdomain)` loads the section's `pridat-inzerat.php` and returns
    `[{"value","label"}]`. The model picks by **label**.
 
+   **Shared www form (since 12/2026).** `<sekce>.bazos.cz/pridat-inzerat.php`
+   now redirects to `www.bazos.cz/pridat-inzerat.php#<CODE>` (`#PC`, `#KN` …).
+   The form has a `<select name="section">` with those two-letter codes and an
+   empty, disabled category select; the options sit in a
+   `var kategoriejs = {"PC": [[10, "Notebooky"], …]}` script (`[0, label]` is an
+   optgroup header). The fetcher takes the code from the redirect's hash and
+   reads that map, so the output shape is unchanged. The driver selects the
+   section from the hash before the category, and treats `select[name="type"]`
+   as Reality-only only when it is enabled (it is always present, disabled).
+
 ## Auth gate - important
 
 The insert form is **auth-gated**. An anonymous GET of `pridat-inzerat.php`

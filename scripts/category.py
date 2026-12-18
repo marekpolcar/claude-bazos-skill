@@ -8,11 +8,22 @@ Two levels, both read **live** so bazos relabels/reorders without breaking us:
    SMS gate (``formovereni``) with zero options, so the fetcher raises
    ``GateError`` rather than returning silently empty.
 
+   Since 12/2026 there is one shared insert form on www.bazos.cz:
+   ``<sub>.bazos.cz/pridat-inzerat.php`` redirects to
+   ``www.bazos.cz/pridat-inzerat.php#<CODE>`` (``#PC``, ``#KN`` …), the form
+   carries ``<select name="section">`` with those two-letter codes, and the
+   category ``<select>`` ships empty: its options live in a
+   ``var kategoriejs = {"PC": [[value, label], …], …}`` script that fills the
+   select when a section is picked (``[0, label]`` entries are optgroup
+   headers). The parser reads that map when the select itself is empty.
+
 No hardcoded category map — the model picks by label, seeded by the folder's
 ``kategorie_hint``.
 """
 
+import json
 import re
+from urllib.parse import urlparse
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _SECTION_A_RE = re.compile(
@@ -53,11 +64,34 @@ def parse_sections(html):
     return out
 
 
-def parse_category_options(html):
+_KATEGORIEJS_RE = re.compile(r"var\s+kategoriejs\s*=\s*(\{.*?\})\s*;", re.S)
+
+
+def parse_kategoriejs(html):
+    """``var kategoriejs = {...}`` → ``{CODE: [[value, label], …]}``, or None."""
+    m = _KATEGORIEJS_RE.search(html)
+    if m is None:
+        return None
+    return json.loads(m.group(1))
+
+
+def section_code_from_url(url):
+    """``https://www.bazos.cz/pridat-inzerat.php#PC`` → ``"PC"``; None without a hash."""
+    frag = urlparse(url or "").fragment.strip().upper()
+    return frag if re.fullmatch(r"[A-Z]{2}", frag) else None
+
+
+def parse_category_options(html, section_code=None):
     """``<select name="category">`` → ``[{"value","label"}, …]`` (placeholder skipped).
 
+    Old per-section form: the options are in the select. Shared www form (since
+    12/2026): the select is empty and the options come from ``kategoriejs`` for
+    ``section_code``; without a code there is nothing to pick, so it returns
+    ``[]`` (callers that need options must pass the code).
+
     Raises ``GateError`` if the page is the SMS gate, ``ValueError`` if there is
-    simply no category select (unexpected markup — surface, don't guess).
+    simply no category select (unexpected markup — surface, don't guess), or if
+    ``section_code`` is not a key of ``kategoriejs``.
     """
     m = _SELECT_RE.search(html)
     if m is None:
@@ -75,7 +109,17 @@ def parse_category_options(html):
         if not value or value == "0":
             continue
         opts.append({"value": value, "label": label})
-    return opts
+    if opts or section_code is None:
+        return opts
+    kat = parse_kategoriejs(html)
+    if kat is None:
+        return opts
+    if section_code not in kat:
+        raise ValueError(f"section {section_code!r} not in kategoriejs "
+                         f"(known: {', '.join(sorted(kat))})")
+    # [0, label] marks an optgroup header, not a selectable category
+    return [{"value": str(v), "label": label}
+            for v, label in kat[section_code] if v != 0]
 
 
 def _text(resp):
@@ -102,4 +146,4 @@ def fetch_category_options(session, subdomain):
     html = _text(r)
     if is_gate(html):
         raise GateError(f"{url} returned the SMS gate — verify the session")
-    return parse_category_options(html)
+    return parse_category_options(html, section_code_from_url(getattr(r, "url", None)))
