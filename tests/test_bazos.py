@@ -183,3 +183,45 @@ def test_fill_insert_form_shared_form_without_hash_refuses():
     with pytest.raises(ValueError, match="CODE"):
         bazos._fill_insert_form(page, {"nadpis": "x"}, "10")
     assert page.calls == []
+
+
+class _ConsentPage:
+    """Stub for _decline_consent: ``buttons`` are the selectors present."""
+
+    def __init__(self, shown, buttons=()):
+        self.shown = shown
+        self.buttons = set(buttons)
+        self.clicked = []
+
+    def wait_for_selector(self, sel, timeout=None, state=None):
+        if sel == ".fc-consent-root" and not self.shown:
+            raise TimeoutError("no dialog")
+
+    def query_selector(self, sel):
+        if sel in self.buttons:
+            page = self
+
+            class _El:
+                def click(self):
+                    page.clicked.append(sel)
+            return _El()
+        return None
+
+
+def test_decline_consent_clicks_do_not_consent():
+    page = _ConsentPage(True, {".fc-cta-do-not-consent", ".fc-cta-consent", ".fc-close"})
+    assert bazos._decline_consent(page) is True
+    assert page.clicked == [".fc-cta-do-not-consent"]
+
+
+def test_decline_consent_absent_dialog_is_noop():
+    page = _ConsentPage(False)
+    assert bazos._decline_consent(page) is False
+    assert page.clicked == []
+
+
+def test_decline_consent_never_clicks_consent():
+    page = _ConsentPage(True, {".fc-cta-consent"})
+    with pytest.raises(RuntimeError):
+        bazos._decline_consent(page)
+    assert page.clicked == []

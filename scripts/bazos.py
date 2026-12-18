@@ -176,6 +176,31 @@ def _assert_not_gate(page):
         raise auth.AuthError("page came back as the SMS gate — session not verified")
 
 
+def _decline_consent(page, wait_ms=5000):
+    """Close the Google Funding Choices consent dialog with "Nesouhlasím".
+
+    Since 12/2026 bazoš shows it over the insert form in a fresh browser
+    context; its overlay intercepts the click on Odeslat (Playwright retries the
+    click until the timeout and nothing is posted) and covers the preview
+    screenshot. Declining is the privacy-preserving answer and changes nothing
+    on the account. Returns True if a dialog was found and closed.
+    """
+    try:
+        page.wait_for_selector(".fc-consent-root", timeout=wait_ms)
+    except Exception:
+        return False
+    for sel in (".fc-cta-do-not-consent", ".fc-close"):
+        el = page.query_selector(sel)
+        if el:
+            el.click()
+            break
+    else:
+        raise RuntimeError("consent dialog has neither 'Nesouhlasím' nor a close "
+                           "button — markup changed, not clicking anything else")
+    page.wait_for_selector(".fc-dialog-overlay", state="detached", timeout=wait_ms)
+    return True
+
+
 def _page_error_text(page):
     """Best-effort on-page error text (calibrated against the real error markup
     at the live checkpoint); None if nothing obvious."""
@@ -404,6 +429,7 @@ def vlozit(ad, *, preview=True, context=None, storage_state=None,
             photos_ok = _set_photos_and_wait(page, photos)
             if not _honeypot_untouched(page):
                 raise RuntimeError("honeypot/vkm changed during fill — aborting")
+            _decline_consent(page)
 
             if preview:
                 os.makedirs(screenshot_dir or PREVIEW_DIR, exist_ok=True)
